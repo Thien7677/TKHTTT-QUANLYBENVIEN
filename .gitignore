@@ -1,0 +1,10 @@
+target/
+uploads/
+*.log
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/layout :: head(#{cls.queue.title})}"></head>
+<body>
+<div class="sg-shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${activeNav})}"></aside>
+
+    <div class="sg-main">
+        <header th:replace="~{fragments/layout :: topbar('/paraclinical')}"></header>
+
+        <main class="p-4">
+            <div class="mb-3">
+                <div class="small text-muted">
+                    <span th:text="#{cls.breadcrumb.home}">Trang chủ</span> /
+                    <span th:text="#{cls.breadcrumb.module}">Cận lâm sàng</span>
+                </div>
+                <h1 class="h3 fw-bold mt-1 mb-1" style="color:#0F2942;" th:text="#{cls.queue.title}">
+                    Danh sách chỉ định cận lâm sàng
+                </h1>
+                <p class="text-muted mb-0" th:text="#{cls.queue.subtitle}">
+                    Theo dõi thanh toán, tiếp nhận và tiến độ dịch vụ
+                </p>
+            </div>
+
+            <div th:if="${successMessage}" class="alert alert-success py-2" th:text="${successMessage}"></div>
+            <div th:if="${errorMessage}" class="alert alert-danger py-2" th:text="${errorMessage}"></div>
+
+            <!-- 4 KPI Cards (Figure 8.8) -->
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="sg-card p-3 d-flex align-items-center gap-3">
+                        <span class="sg-kpi-icon">≡</span>
+                        <div>
+                            <div class="small text-muted" th:text="#{cls.stat.total}">Tổng chỉ định</div>
+                            <div class="h4 fw-bold mb-0" th:text="${stats.totalOrders()}">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="sg-card p-3 d-flex align-items-center gap-3">
+                        <span class="sg-kpi-icon">đ</span>
+                        <div>
+                            <div class="small text-muted" th:text="#{cls.stat.waitingPayment}">Chờ thanh toán</div>
+                            <div class="h4 fw-bold mb-0" th:text="${stats.waitingPaymentCount()}">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="sg-card p-3 d-flex align-items-center gap-3">
+                        <span class="sg-kpi-icon">◔</span>
+                        <div>
+                            <div class="small text-muted" th:text="#{cls.stat.inProgress}">Đang thực hiện</div>
+                            <div class="h4 fw-bold mb-0" th:text="${stats.inProgressCount()}">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="sg-card p-3 d-flex align-items-center gap-3">
+                        <span class="sg-kpi-icon">✓</span>
+                        <div>
+                            <div class="small text-muted" th:text="#{cls.stat.completed}">Có kết quả</div>
+                            <div class="h4 fw-bold mb-0" th:text="${stats.completedCount()}">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Service Queue Card (Figure 8.8) -->
+            <div class="sg-card p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                    <h2 class="h5 fw-bold mb-0" style="color:#0F2942;" th:text="#{cls.queue.cardTitle}">Hàng chờ dịch vụ</h2>
+
+                    <form th:action="@{/paraclinical}" method="get" class="d-flex flex-wrap gap-2">
+                        <input type="text" name="keyword" class="form-control form-control-sm" style="width:200px;"
+                               th:value="${keyword}" th:placeholder="#{cls.search.placeholder}">
+
+                        <select name="serviceId" class="form-select form-select-sm" style="width:170px;">
+                            <option value="" th:text="#{cls.filter.service}">Tất cả dịch vụ</option>
+                            <option th:each="svc : ${services}"
+                                    th:value="${svc.id}"
+                                    th:text="${svc.name}"
+                                    th:selected="${selectedServiceId != null and selectedServiceId == svc.id}"></option>
+                        </select>
+
+                        <select name="status" class="form-select form-select-sm" style="width:170px;">
+                            <option value="" th:text="#{cls.filter.status}">Tất cả trạng thái</option>
+                            <option th:each="st : ${statuses}"
+                                    th:value="${st}"
+                                    th:text="#{${'cls.status.' + st.name()}}"
+                                    th:selected="${selectedStatus == st}"></option>
+                        </select>
+
+                        <select name="paymentStatus" class="form-select form-select-sm" style="width:160px;">
+                            <option value="" th:text="#{cls.filter.payment}">Tất cả thanh toán</option>
+                            <option th:each="ps : ${paymentStatuses}"
+                                    th:value="${ps}"
+                                    th:text="#{${'cls.payment.' + ps.name()}}"
+                                    th:selected="${selectedPaymentStatus == ps}"></option>
+                        </select>
+
+                        <button type="submit" class="btn btn-sg-primary btn-sm" th:text="#{cls.filter.apply}">Lọc</button>
+                        <a th:href="@{/paraclinical}" class="btn btn-outline-secondary btn-sm" th:text="#{cls.filter.reset}">Đặt lại</a>
+                    </form>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th th:text="#{cls.col.orderCode}">MÃ CHỈ ĐỊNH</th>
+                            <th th:text="#{cls.col.patient}">BỆNH NHÂN</th>
+                            <th th:text="#{cls.col.service}">DỊCH VỤ</th>
+                            <th th:text="#{cls.col.payment}">THANH TOÁN</th>
+                            <th th:text="#{cls.col.status}">TRẠNG THÁI</th>
+                            <th th:text="#{cls.col.action}">THAO TÁC</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(orders)}">
+                            <td colspan="6" class="text-center text-muted py-4">Không có chỉ định phù hợp.</td>
+                        </tr>
+                        <tr th:each="ord : ${orders}">
+                            <td class="fw-semibold" th:text="${ord.orderCode}">CLS-0042</td>
+                            <td th:text="${ord.visit.patient.fullName}">Nguyễn A</td>
+                            <td th:text="${ord.serviceItem.name}">Công thức máu</td>
+                            <td>
+                                <span class="sg-badge"
+                                      th:classappend="${ord.paymentStatus.name() == 'PAID'} ? ' sg-badge-paid' : ' sg-badge-unpaid'"
+                                      th:text="#{${'cls.payment.' + ord.paymentStatus.name()}}">Đã thu</span>
+                            </td>
+                            <td>
+                                <span class="sg-badge"
+                                      th:classappend="${ord.status.name() == 'PENDING'} ? ' sg-badge-pending' :
+                                                      (${ord.status.name() == 'IN_PROGRESS'} ? ' sg-badge-progress' :
+                                                      (${ord.status.name() == 'COMPLETED'} ? ' sg-badge-completed' : ' sg-badge-waiting-pay'))"
+                                      th:text="#{${'cls.status.' + ord.status.name()}}">Chờ thực hiện</span>
+                            </td>
+                            <td>
+                                <form th:if="${ord.paymentStatus.name() == 'PAID' and ord.status.name() == 'PENDING'}"
+                                      th:action="@{/paraclinical/orders/{id}/receive(id=${ord.id})}"
+                                      method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-link p-0 sg-action-link" th:text="#{cls.action.receive}">Tiếp nhận</button>
+                                </form>
+
+                                <a th:if="${ord.status.name() == 'IN_PROGRESS'}"
+                                   th:href="@{/paraclinical/orders/{id}(id=${ord.id})}"
+                                   class="sg-action-link" th:text="#{cls.action.enterResult}">Nhập kết quả</a>
+
+                                <span th:if="${ord.paymentStatus.name() == 'UNPAID'}" class="text-muted">—</span>
+
+                                <a th:if="${ord.status.name() == 'COMPLETED'}"
+                                   th:href="@{/paraclinical/orders/{id}(id=${ord.id})}"
+                                   class="sg-action-link" th:text="#{cls.action.view}">Xem</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="d-flex justify-content-between align-items-center mt-3 small text-muted" th:if="${totalPages > 1}">
+                    <span th:text="'Tổng: ' + ${totalMatching}">Tổng: 0</span>
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item" th:each="p : ${#numbers.sequence(0, totalPages - 1)}"
+                                th:classappend="${p == currentPage} ? ' active' : ''">
+                                <a class="page-link"
+                                   th:href="@{/paraclinical(page=${p}, keyword=${keyword}, serviceId=${selectedServiceId}, status=${selectedStatus}, paymentStatus=${selectedPaymentStatus})}"
+                                   th:text="${p + 1}">1</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

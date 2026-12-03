@@ -1,0 +1,229 @@
+@startuml UC_CLS_System_UseCase
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Kỹ thuật viên CLS\n(Tác nhân chính)" as Tech
+actor "Quản trị viên" as Admin
+actor "Bác sĩ khám" as Doctor
+actor "Thu ngân\n(Module UC-TT)" as Cashier
+actor "Bệnh nhân" as Patient
+
+rectangle "Phân hệ Cận lâm sàng (UC-CLS)" {
+  usecase "UC-CLS-01: Quản lý danh mục & giá dịch vụ" as UC1
+  usecase "UC-CLS-02: Tra cứu & lọc hàng chờ chỉ định" as UC2
+  usecase "UC-CLS-03: Tiếp nhận chỉ định CLS" as UC3
+  usecase "UC-CLS-04: Nhập / lưu tạm kết quả & đính kèm tệp" as UC4
+  usecase "UC-CLS-05: Hoàn tất dịch vụ & đồng bộ lượt khám" as UC5
+  usecase "UC-CLS-06: Điều chỉnh kết quả do sai sót" as UC6
+  usecase "UC-CLS-07: Xem / tải tệp kết quả theo quyền" as UC7
+}
+
+Admin --> UC1
+Tech --> UC1
+Tech --> UC2
+Tech --> UC3
+Tech --> UC4
+Tech --> UC5
+Tech --> UC6
+Tech --> UC7
+Doctor --> UC7
+Patient --> UC7
+UC3 ..> Cashier : <<include>> Kiểm tra PAID
+UC5 ..> Doctor : <<notify>> Chuyển Chờ kết luận
+@enduml
+
+@startuml UC_CLS_Activity
+start
+:Bác sĩ tạo chỉ định CLS cho lượt khám;
+:Thu ngân xác nhận thanh toán (UC-TT);
+:Kỹ thuật viên mở Hàng chờ chỉ định CLS;
+:Lọc / tìm chỉ định cần thực hiện;
+if (Chỉ định đã thanh toán PAID?) then (Chưa thu)
+  :Hiển thị trạng thái Chờ thanh toán;
+  :Backend từ chối tiếp nhận;
+  stop
+else (Đã thu)
+  :KTV bấm Tiếp nhận -> Đang thực hiện;
+  :Thực hiện xét nghiệm / CĐHA;
+  :Nhập kết quả, nhận xét, đính kèm PDF/ảnh;
+  if (Lưu tạm hay Hoàn tất?) then (Lưu tạm)
+    :Giữ trạng thái Đang thực hiện;
+    stop
+  else (Hoàn tất)
+    :Kiểm tra kết quả không rỗng;
+    :Cập nhật Đã có kết quả;
+    if (Tất cả chỉ định của lượt khám đã hoàn tất?) then (Chưa đủ)
+      :Giữ lượt khám ở Chờ cận lâm sàng;
+    else (Đã đủ)
+      :Chuyển lượt khám -> Chờ kết luận;
+    endif
+    stop
+  endif
+endif
+@enduml
+
+@startuml UC_CLS_Sequence_3Tier
+actor "Kỹ thuật viên" as Tech
+participant "queue / order-detail\n(Thymeleaf View)" as View
+participant "ParaclinicalController\n(Presentation)" as Ctrl
+participant "ParaclinicalOrderService\n(Business)" as OrderSvc
+participant "ParaclinicalAttachmentService\n(Business)" as AttSvc
+participant "VisitService\n(Shared Boundary)" as VisitSvc
+database "ParaclinicalOrderRepository\n(Data Access)" as Repo
+
+Tech -> View : Bấm "Tiếp nhận" (CLS-0042)
+View -> Ctrl : POST /paraclinical/orders/{id}/receive
+Ctrl -> OrderSvc : receiveOrder(id, username)
+OrderSvc -> Repo : findDetailedById(id)
+alt Chưa thanh toán (UNPAID)
+  OrderSvc --> Ctrl : throw BusinessException
+  Ctrl --> View : Redirect /paraclinical + Flash error
+else Đã thanh toán (PAID) & PENDING
+  OrderSvc -> Repo : save(status = IN_PROGRESS)
+  OrderSvc --> Ctrl : ParaclinicalOrder
+  Ctrl --> View : Redirect /paraclinical/orders/{id}
+end
+
+Tech -> View : Nhập kết quả + đính kèm tệp -> Bấm "Hoàn tất dịch vụ"
+View -> Ctrl : POST /paraclinical/orders/{id}/complete
+Ctrl -> AttSvc : storeAttachment(id, file, username)
+Ctrl -> OrderSvc : completeOrder(id, resultForm)
+OrderSvc -> Repo : save(status = COMPLETED)
+OrderSvc -> Repo : findByVisitIdWithService(visitId)
+alt Tất cả chỉ định đã COMPLETED
+  OrderSvc -> VisitSvc : updateStatus(visitId, WAITING_CONCLUSION)
+end
+Ctrl --> View : Redirect /paraclinical/orders/{id} + Thông báo thành công
+@enduml
+
+@startuml UC_CLS_Business_Sequence
+actor "Kỹ thuật viên CLS" as Tech
+participant "Hàng chờ chỉ định CLS" as Queue
+participant "Thanh toán (UC-TT)" as Billing
+participant "Hồ sơ kết quả CLS" as Result
+participant "Lượt khám (UC-KB)" as Visit
+
+Tech -> Queue : Tra cứu chỉ định cần thực hiện
+Queue -> Billing : Kiểm tra trạng thái thu phí
+alt Chưa thu tiền
+  Billing --> Queue : Chưa thanh toán
+  Queue --> Tech : Chặn tiếp nhận (Chờ thanh toán)
+else Đã thu tiền
+  Billing --> Queue : Đã thanh toán
+  Tech -> Result : Tiếp nhận & nhập kết quả, tệp đính kèm
+  Result -> Visit : Kiểm tra đủ toàn bộ kết quả của lượt khám
+  alt Đã đủ toàn bộ chỉ định
+    Visit --> Tech : Chuyển lượt khám sang Chờ kết luận
+  else Còn chỉ định khác đang thực hiện
+    Visit --> Tech : Giữ lượt khám ở Chờ cận lâm sàng
+  end
+end
+@enduml
+
+@startuml UC_CLS_Business_Communication
+object "1: Kỹ thuật viên CLS" as KTV
+object "2: Hàng chờ chỉ định" as HangCho
+object "3: Thanh toán (UC-TT)" as ThanhToan
+object "4: Kết quả & Tệp CLS" as KetQua
+object "5: Lượt khám" as LuotKham
+
+KTV -> HangCho : 1: Tìm & chọn chỉ định
+HangCho -> ThanhToan : 1.1: Kiểm tra đã thanh toán
+KTV -> KetQua : 2: Tiếp nhận & lưu kết quả/tệp
+KetQua -> LuotKham : 2.1: Kiểm tra đủ kết quả
+LuotKham -> LuotKham : 2.2: Chuyển Chờ kết luận (nếu đủ)
+@enduml
+
+@startuml UC_CLS_Analysis_Class
+class "Kỹ thuật viên" as Technician
+class "Lượt khám" as Visit
+class "Danh mục dịch vụ CLS" as ServiceCatalog
+class "Chỉ định cận lâm sàng" as Order
+class "Tệp kết quả đính kèm" as Attachment
+
+ServiceCatalog "1" -- "0..*" Order : thuộc dịch vụ
+Visit "1" *-- "0..*" Order : gồm nhiều chỉ định
+Order "1" *-- "0..*" Attachment : đính kèm tệp
+Technician "1" -- "0..*" Order : tiếp nhận & nhập kết quả
+@enduml
+
+@startuml UC_CLS_Design_Class
+package "com.saigonhealthcare.common" {
+  class Patient {
+    - id: Long
+    - code: String
+    - fullName: String
+    - username: String
+  }
+  class Doctor {
+    - id: Long
+    - code: String
+    - fullName: String
+    - specialty: String
+  }
+  class Visit {
+    - id: Long
+    - visitCode: String
+    - status: VisitStatus
+  }
+  class VisitService {
+    + getRequiredVisit(visitId: Long): Visit
+    + updateStatus(visitId: Long, newStatus: VisitStatus): Visit
+  }
+}
+
+package "com.saigonhealthcare.paraclinical" {
+  class ParaclinicalServiceItem {
+    - id: Long
+    - code: String
+    - name: String
+    - category: String
+    - price: BigDecimal
+    - active: boolean
+  }
+  class ParaclinicalOrder {
+    - id: Long
+    - orderCode: String
+    - paymentStatus: PaymentStatus
+    - status: ParaclinicalOrderStatus
+    - resultText: String
+    - technicianNote: String
+    - correctionReason: String
+  }
+  class ParaclinicalAttachment {
+    - id: Long
+    - originalFileName: String
+    - storedFileName: String
+    - contentType: String
+    - fileSize: long
+  }
+  class ParaclinicalCatalogService {
+    + createService(form): ParaclinicalServiceItem
+    + updateService(id, form): ParaclinicalServiceItem
+    + searchServices(keyword, active): List<ParaclinicalServiceItem>
+  }
+  class ParaclinicalOrderService {
+    + receiveOrder(orderId, username): ParaclinicalOrder
+    + saveDraftResult(orderId, form): ParaclinicalOrder
+    + completeOrder(orderId, form): ParaclinicalOrder
+    + correctCompletedResult(orderId, form): ParaclinicalOrder
+    + searchOrders(...): List<ParaclinicalOrder>
+    + getQueueStats(): ParaclinicalQueueStats
+  }
+  class ParaclinicalAttachmentService {
+    + storeAttachment(orderId, file, username): ParaclinicalAttachment
+    + loadAttachmentBytes(attachmentId, username, role): byte[]
+  }
+  class ParaclinicalController
+}
+
+Visit "1" *-- "0..*" ParaclinicalOrder
+ParaclinicalServiceItem "1" -- "0..*" ParaclinicalOrder
+ParaclinicalOrder "1" *-- "0..*" ParaclinicalAttachment
+Patient "1" -- "0..*" Visit
+Doctor "1" -- "0..*" Visit
+ParaclinicalController --> ParaclinicalCatalogService
+ParaclinicalController --> ParaclinicalOrderService
+ParaclinicalController --> ParaclinicalAttachmentService
+ParaclinicalOrderService --> VisitService
+@enduml

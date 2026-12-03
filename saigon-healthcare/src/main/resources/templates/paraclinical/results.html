@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/layout :: head(#{cls.results.title})}"></head>
+<body>
+<div class="sg-shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${activeNav})}"></aside>
+
+    <div class="sg-main">
+        <header th:replace="~{fragments/layout :: topbar('/paraclinical/results')}"></header>
+
+        <main class="p-4">
+            <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+                <div>
+                    <div class="small text-muted">
+                        <span th:text="#{cls.breadcrumb.home}">Trang chủ</span> /
+                        <span th:text="#{nav.results}">Nhập kết quả CLS</span>
+                    </div>
+                    <h1 class="h3 fw-bold mt-1 mb-1" style="color:#0F2942;" th:text="#{cls.results.title}">Nhập kết quả cận lâm sàng</h1>
+                    <p class="text-muted mb-0" th:text="#{cls.results.subtitle}">Danh sách các chỉ định đã tiếp nhận để nhập kết quả, đính kèm tệp và hoàn tất</p>
+                </div>
+                <form th:action="@{/paraclinical/results}" method="get" class="d-flex gap-2">
+                    <input type="text" name="keyword" class="form-control form-control-sm" style="width:230px;"
+                           th:value="${keyword}" th:placeholder="#{cls.search.placeholder}">
+                    <button type="submit" class="btn btn-sg-primary btn-sm" th:text="#{cls.filter.apply}">Lọc</button>
+                </form>
+            </div>
+
+            <!-- In-Progress Orders waiting for Result Entry -->
+            <div class="sg-card p-4 mb-4">
+                <h2 class="h5 fw-bold mb-3" style="color:#0F2942;" th:text="#{cls.results.inProgressTitle}">Đang thực hiện — Chờ nhập kết quả</h2>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th th:text="#{cls.col.orderCode}">MÃ CHỈ ĐỊNH</th>
+                            <th th:text="#{cls.col.patient}">BỆNH NHÂN</th>
+                            <th th:text="#{cls.col.service}">DỊCH VỤ</th>
+                            <th th:text="#{cls.info.doctor}">Bác sĩ chỉ định</th>
+                            <th th:text="#{cls.col.status}">TRẠNG THÁI</th>
+                            <th th:text="#{cls.col.action}">THAO TÁC</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(inProgressOrders)}">
+                            <td colspan="6" class="text-center text-muted py-3" th:text="#{cls.results.emptyInProgress}">Không có chỉ định nào đang thực hiện.</td>
+                        </tr>
+                        <tr th:each="ord : ${inProgressOrders}">
+                            <td class="fw-semibold" th:text="${ord.orderCode}">CLS-0043</td>
+                            <td th:text="${ord.visit.patient.fullName}">Nguyễn A</td>
+                            <td th:text="${ord.serviceItem.name}">Siêu âm ổ bụng</td>
+                            <td th:text="${ord.visit.doctor.fullName}">BS. Nguyễn A</td>
+                            <td>
+                                <span class="sg-badge sg-badge-progress" th:text="#{cls.status.IN_PROGRESS}">Đang thực hiện</span>
+                            </td>
+                            <td>
+                                <a class="btn btn-sg-primary btn-sm"
+                                   th:href="@{/paraclinical/orders/{id}(id=${ord.id})}"
+                                   th:text="#{cls.action.enterResult}">Nhập kết quả</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Completed Orders (View / Error Correction) -->
+            <div class="sg-card p-4">
+                <h2 class="h5 fw-bold mb-3" style="color:#0F2942;" th:text="#{cls.results.completedTitle}">Đã có kết quả — Xem & Điều chỉnh sai sót</h2>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th th:text="#{cls.col.orderCode}">MÃ CHỈ ĐỊNH</th>
+                            <th th:text="#{cls.col.patient}">BỆNH NHÂN</th>
+                            <th th:text="#{cls.col.service}">DỊCH VỤ</th>
+                            <th th:text="#{cls.result.contentLabel}">Kết quả</th>
+                            <th th:text="#{cls.col.status}">TRẠNG THÁI</th>
+                            <th th:text="#{cls.col.action}">THAO TÁC</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(completedOrders)}">
+                            <td colspan="6" class="text-center text-muted py-3" th:text="#{cls.results.emptyCompleted}">Chưa có chỉ định nào hoàn tất.</td>
+                        </tr>
+                        <tr th:each="ord : ${completedOrders}">
+                            <td class="fw-semibold" th:text="${ord.orderCode}">CLS-0045</td>
+                            <td th:text="${ord.visit.patient.fullName}">Lê C</td>
+                            <td th:text="${ord.serviceItem.name}">Xét nghiệm</td>
+                            <td class="small text-muted" th:text="${#strings.abbreviate(ord.resultText ?: '', 60)}">...</td>
+                            <td>
+                                <span class="sg-badge sg-badge-completed" th:text="#{cls.status.COMPLETED}">Đã có kết quả</span>
+                            </td>
+                            <td>
+                                <a class="sg-action-link"
+                                   th:href="@{/paraclinical/orders/{id}(id=${ord.id})}"
+                                   th:text="#{cls.action.view}">Xem</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

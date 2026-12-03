@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/layout :: head('Thông báo lỗi')}"></head>
+<body class="d-flex align-items-center justify-content-center" style="min-height:100vh;background:#F1F5F9;">
+<div class="sg-card p-4 text-center" style="max-width:480px;">
+    <div class="h2 fw-bold mb-2" style="color:#0F2942;" th:text="${status ?: 'Lỗi'}">Lỗi</div>
+    <p class="text-muted small mb-3" th:text="${error ?: 'Đã xảy ra lỗi khi xử lý yêu cầu.'}">Đã xảy ra lỗi.</p>
+    <div class="d-flex justify-content-center gap-2">
+        <a th:href="@{/}" class="btn btn-sg-primary btn-sm">Quay lại trang chủ</a>
+        <a th:href="@{/login}" class="btn btn-outline-secondary btn-sm">Đăng nhập</a>
+    </div>
+</div>
+</body>
+</html>

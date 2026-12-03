@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/layout :: head('Cổng thông tin vai trò')}"></head>
+<body style="background:#F1F5F9;">
+<div class="container py-5" style="max-width:640px;">
+    <div class="sg-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <span class="sg-brand-icon">+</span>
+                <div>
+                    <h1 class="h5 mb-0 fw-bold" style="color:#0F2942;" th:text="#{app.brand}">SaiGon HealthCare</h1>
+                    <small class="text-muted">Phân hệ hiện tại: Cận lâm sàng (UC-CLS)</small>
+                </div>
+            </div>
+            <form th:action="@{/logout}" method="post" class="m-0">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Đăng xuất / Đổi tài khoản</button>
+            </form>
+        </div>
+
+        <div class="alert alert-info py-2 mb-3">
+            Đang đăng nhập bằng tài khoản <strong th:text="${currentUsername}">user</strong>
+            (vai trò: <strong th:text="${currentRole}">ROLE</strong>).
+        </div>
+
+        <p class="text-muted small mb-3">
+            Màn hình quản trị Cận lâm sàng (<code>/paraclinical</code>) chỉ cấp quyền cho
+            <strong>Kỹ thuật viên (TECHNICIAN)</strong> và <strong>Quản trị viên (ADMIN)</strong>.
+            Các phân hệ của Bác sĩ, Tiếp nhận, Thu ngân, Bệnh nhân và Dược sẽ do các thành viên khác ghép vào ở Mốc M3.
+        </p>
+
+        <div class="d-flex gap-2 flex-wrap">
+            <a th:if="${currentRole == 'TECHNICIAN' or currentRole == 'ADMIN'}"
+               th:href="@{/paraclinical}" class="btn btn-sg-primary btn-sm">Vào Hàng chờ Cận lâm sàng</a>
+            <form th:action="@{/logout}" method="post" class="m-0">
+                <button type="submit" class="btn btn-sg-primary btn-sm">Đăng nhập lại bằng tài khoản Kỹ thuật viên (tech_thien)</button>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

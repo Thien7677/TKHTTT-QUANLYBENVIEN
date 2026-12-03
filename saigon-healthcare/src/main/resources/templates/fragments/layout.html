@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:fragment="head(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' | SaiGon HealthCare'">SaiGon HealthCare</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --sg-navy: #0F2942;
+            --sg-teal: #0D9488;
+            --sg-teal-hover: #0F766E;
+            --sg-bg: #F1F5F9;
+            --sg-card: #FFFFFF;
+            --sg-text: #0F172A;
+            --sg-muted: #64748B;
+            --sg-border: #E2E8F0;
+        }
+        body {
+            background-color: var(--sg-bg);
+            color: var(--sg-text);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+        }
+        .sg-shell {
+            display: flex;
+            min-height: 100vh;
+        }
+        .sg-sidebar {
+            width: 248px;
+            background-color: var(--sg-navy);
+            color: #E2E8F0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .sg-brand {
+            padding: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .sg-brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background-color: var(--sg-teal);
+            color: #FFFFFF;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.25rem;
+        }
+        .sg-nav-label {
+            font-size: 0.7rem;
+            letter-spacing: 0.08em;
+            color: #94A3B8;
+            padding: 1rem 1.25rem 0.5rem;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+        .sg-nav-link {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            margin: 0.25rem 0.75rem;
+            padding: 0.65rem 0.9rem;
+            border-radius: 10px;
+            color: #CBD5E1;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .sg-nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.08);
+            color: #FFFFFF;
+        }
+        .sg-nav-link.active {
+            background-color: var(--sg-teal);
+            color: #FFFFFF;
+            font-weight: 600;
+        }
+        .sg-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .sg-topbar {
+            background-color: var(--sg-card);
+            border-bottom: 1px solid var(--sg-border);
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .sg-card {
+            background-color: var(--sg-card);
+            border: 1px solid var(--sg-border);
+            border-radius: 14px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        .sg-kpi-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background-color: #CCFBF1;
+            color: var(--sg-teal);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+        .btn-sg-primary {
+            background-color: var(--sg-teal);
+            border-color: var(--sg-teal);
+            color: #FFFFFF;
+            font-weight: 600;
+        }
+        .btn-sg-primary:hover {
+            background-color: var(--sg-teal-hover);
+            border-color: var(--sg-teal-hover);
+            color: #FFFFFF;
+        }
+        .sg-action-link {
+            color: var(--sg-teal);
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .sg-action-link:hover {
+            color: var(--sg-teal-hover);
+            text-decoration: underline;
+        }
+        .sg-badge {
+            padding: 0.35rem 0.65rem;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .sg-badge-paid { background: #DCFCE7; color: #166534; }
+        .sg-badge-unpaid { background: #FEE2E2; color: #991B1B; }
+        .sg-badge-pending { background: #DBEAFE; color: #1E40AF; }
+        .sg-badge-progress { background: #FEF3C7; color: #92400E; }
+        .sg-badge-waiting-pay { background: #E2E8F0; color: #334155; }
+        .sg-badge-completed { background: #D1FAE5; color: #065F46; }
+        @media (max-width: 992px) {
+            .sg-shell { flex-direction: column; }
+            .sg-sidebar { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<aside th:fragment="sidebar(activeNav)" class="sg-sidebar">
+    <div>
+        <div class="sg-brand">
+            <span class="sg-brand-icon">+</span>
+            <div>
+                <div class="fw-bold text-white" th:text="#{app.brand}">SaiGon HealthCare</div>
+                <small class="text-secondary" th:text="#{app.subtitle}">Quản lý phòng khám</small>
+            </div>
+        </div>
+        <div class="sg-nav-label" th:text="#{app.subtitle}">QUẢN LÝ PHÒNG KHÁM</div>
+        <nav>
+            <a class="sg-nav-link"
+               th:classappend="${activeNav == 'paraclinical'} ? ' active' : ''"
+               th:href="@{/paraclinical}"
+               th:text="#{nav.paraclinical}">Cận lâm sàng</a>
+            <a class="sg-nav-link"
+               th:classappend="${activeNav == 'results'} ? ' active' : ''"
+               th:href="@{/paraclinical/results}"
+               th:text="#{nav.results}">Nhập kết quả CLS</a>
+            <a class="sg-nav-link"
+               th:classappend="${activeNav == 'services'} ? ' active' : ''"
+               th:href="@{/paraclinical/services}"
+               th:text="#{nav.services}">Danh mục dịch vụ CLS</a>
+        </nav>
+    </div>
+    <div class="p-3 small text-secondary border-top border-secondary-subtle">
+        <div class="fw-semibold">SAIGON HEALTHCARE · 2026</div>
+        <div th:text="#{app.footer.system}">Hệ thống nội bộ</div>
+    </div>
+</aside>
+
+<header th:fragment="topbar(currentPath)" class="sg-topbar">
+    <form class="d-flex flex-grow-1" style="max-width: 340px;" th:action="@{/paraclinical}" method="get">
+        <input class="form-control form-control-sm" type="search" name="keyword"
+               th:placeholder="#{cls.search.placeholder}" placeholder="Tìm kiếm trong hệ thống...">
+    </form>
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+        <div class="small">
+            <a class="text-decoration-none fw-semibold text-dark" th:href="@{${currentPath}(lang='vi')}">VI</a>
+            <span class="text-muted mx-1">|</span>
+            <a class="text-decoration-none fw-semibold text-dark" th:href="@{${currentPath}(lang='en')}">EN</a>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold"
+                  style="width:32px;height:32px;background:#CCFBF1;color:#0D9488;">K</span>
+            <div class="small">
+                <span class="fw-semibold" th:text="#{${'role.' + (currentRole ?: 'TECHNICIAN')}}">Kỹ thuật viên</span>
+                <span class="text-muted ms-1" th:if="${currentUsername != null}" th:text="'(' + ${currentUsername} + ')'"></span>
+            </div>
+        </div>
+        <form th:action="@{/logout}" method="post" class="m-0">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Logout</button>
+        </form>
+    </div>
+</header>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/layout :: head(#{cls.result.title})}"></head>
+<body>
+<div class="sg-shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${activeNav})}"></aside>
+
+    <div class="sg-main">
+        <header th:replace="~{fragments/layout :: topbar('/paraclinical/orders/' + ${order.id})}"></header>
+
+        <main class="p-4">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                <div>
+                    <div class="small text-muted">
+                        <span th:text="#{cls.breadcrumb.home}">Trang chủ</span> /
+                        <a th:href="@{/paraclinical}" class="text-decoration-none text-muted" th:text="#{cls.breadcrumb.module}">Cận lâm sàng</a>
+                    </div>
+                    <h1 class="h3 fw-bold mt-1 mb-1" style="color:#0F2942;"
+                        th:text="${order.status.name() == 'COMPLETED'} ? #{cls.result.viewTitle} : #{cls.result.title}">
+                        Nhập kết quả dịch vụ
+                    </h1>
+                    <div class="text-muted small"
+                         th:text="${order.orderCode} + ' · ' + ${order.visit.visitCode} + ' · ' + ${order.visit.patient.fullName}">
+                        CLS-0043 · LK-00241 · Nguyễn A
+                    </div>
+                </div>
+                <a th:href="@{/paraclinical}" class="btn btn-outline-secondary btn-sm" th:text="#{cls.detail.backToQueue}">← Quay lại hàng chờ</a>
+            </div>
+
+            <div th:if="${successMessage}" class="alert alert-success py-2" th:text="${successMessage}"></div>
+            <div th:if="${errorMessage}" class="alert alert-danger py-2" th:text="${errorMessage}"></div>
+
+            <div class="row g-4">
+                <!-- Left Column: Result Entry / Details Form (Figure 8.9) -->
+                <div class="col-12 col-lg-7">
+                    <div class="sg-card p-4">
+                        <h2 class="h5 fw-bold mb-3" style="color:#0F2942;" th:text="${order.serviceItem.name}">Kết quả dịch vụ</h2>
+
+                        <form id="resultEntryForm"
+                              th:action="@{/paraclinical/orders/{id}/save-draft(id=${order.id})}"
+                              method="post" enctype="multipart/form-data" th:object="${resultForm}">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small" th:text="#{cls.result.serviceLabel}">Dịch vụ</label>
+                                <input type="text" class="form-control" th:value="${order.serviceItem.name}" readonly>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small" th:text="#{cls.result.contentLabel}">Kết quả</label>
+                                <textarea class="form-control" rows="4" th:field="*{resultText}"
+                                          th:placeholder="#{cls.result.contentPlaceholder}"
+                                          th:readonly="${order.visit.status.name() == 'COMPLETED'}"></textarea>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small" th:text="#{cls.result.noteLabel}">Nhận xét chuyên môn</label>
+                                <textarea class="form-control" rows="3" th:field="*{technicianNote}"
+                                          th:placeholder="#{cls.result.notePlaceholder}"
+                                          th:readonly="${order.visit.status.name() == 'COMPLETED'}"></textarea>
+                            </div>
+
+                            <div class="mb-3" th:if="${order.visit.status.name() != 'COMPLETED'}">
+                                <label class="form-label fw-semibold small" th:text="#{cls.result.attachmentLabel}">Tệp đính kèm</label>
+                                <input type="file" name="attachmentFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg">
+                                <div class="form-text" th:text="#{cls.result.attachmentHint}">
+                                    Chọn tệp PDF / hình ảnh kết quả
+                                </div>
+                            </div>
+
+                            <!-- Existing Attachments -->
+                            <div class="mb-3" th:if="${!#lists.isEmpty(attachments)}">
+                                <div class="small fw-semibold mb-1" th:text="#{cls.result.attachmentLabel}">Tệp đính kèm</div>
+                                <ul class="list-group list-group-flush border rounded">
+                                    <li class="list-group-item d-flex justify-content-between align-items-center py-2"
+                                        th:each="att : ${attachments}">
+                                        <span class="small" th:text="${att.originalFileName}">ket-qua.pdf</span>
+                                        <a class="sg-action-link small"
+                                           th:href="@{/paraclinical/attachments/{id}(id=${att.id})}"
+                                           target="_blank" th:text="#{cls.detail.downloadView}">Tải / Xem</a>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- Action Buttons for IN_PROGRESS -->
+                            <div class="d-flex gap-2 flex-wrap" th:if="${order.status.name() == 'IN_PROGRESS'}">
+                                <button type="submit"
+                                        th:formaction="@{/paraclinical/orders/{id}/save-draft(id=${order.id})}"
+                                        class="btn btn-sg-primary" th:text="#{cls.result.saveDraft}">Lưu kết quả</button>
+                                <button type="submit"
+                                        th:formaction="@{/paraclinical/orders/{id}/complete(id=${order.id})}"
+                                        class="btn btn-outline-secondary" th:text="#{cls.result.complete}">Hoàn tất dịch vụ</button>
+                            </div>
+
+                            <!-- Error Correction block when COMPLETED and visit not yet finalized -->
+                            <div th:if="${order.status.name() == 'COMPLETED' and order.visit.status.name() != 'COMPLETED'}"
+                                 class="border-top pt-3 mt-3">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold small" th:text="#{cls.result.correctionLabel}">
+                                        Lý do điều chỉnh (nếu sai sót)
+                                    </label>
+                                    <input type="text" class="form-control" th:field="*{correctionReason}"
+                                           placeholder="Nhập lý do điều chỉnh kết quả...">
+                                </div>
+                                <button type="submit"
+                                        th:formaction="@{/paraclinical/orders/{id}/correct(id=${order.id})}"
+                                        class="btn btn-outline-warning btn-sm fw-semibold"
+                                        th:text="#{cls.result.correctButton}">Cập nhật do sai sót</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Right Column: Order Info & Visit Progress (Figure 8.9) -->
+                <div class="col-12 col-lg-5">
+                    <div class="sg-card p-4">
+                        <h2 class="h5 fw-bold mb-3" style="color:#0F2942;" th:text="#{cls.info.title}">Thông tin chỉ định</h2>
+
+                        <div class="d-flex justify-content-between py-2 border-bottom small">
+                            <span class="text-muted" th:text="#{cls.info.patient}">Bệnh nhân</span>
+                            <span class="fw-semibold" th:text="${order.visit.patient.code} + ' · ' + ${order.visit.patient.fullName}">BN-0108 · Nguyễn A</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom small">
+                            <span class="text-muted" th:text="#{cls.info.doctor}">Bác sĩ chỉ định</span>
+                            <span class="fw-semibold" th:text="${order.visit.doctor.fullName}">BS. Nguyễn A</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom small align-items-center">
+                            <span class="text-muted" th:text="#{cls.info.payment}">Thanh toán</span>
+                            <span class="sg-badge"
+                                  th:classappend="${order.paymentStatus.name() == 'PAID'} ? ' sg-badge-paid' : ' sg-badge-unpaid'"
+                                  th:text="#{${'cls.payment.' + order.paymentStatus.name()}}">Đã thu</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom small align-items-center">
+                            <span class="text-muted" th:text="#{cls.info.status}">Trạng thái</span>
+                            <span class="sg-badge"
+                                  th:classappend="${order.status.name() == 'COMPLETED'} ? ' sg-badge-completed' : ' sg-badge-progress'"
+                                  th:text="#{${'cls.status.' + order.status.name()}}">Đang thực hiện</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 small">
+                            <span class="text-muted" th:text="#{cls.info.visitStatus}">Trạng thái lượt khám</span>
+                            <span class="fw-semibold" th:text="${order.visit.status.name()}">WAITING_PARACLINICAL</span>
+                        </div>
+
+                        <hr class="my-3">
+
+                        <h3 class="h6 fw-bold mb-2" style="color:#0F2942;" th:text="#{cls.progress.title}">Tiến độ lượt khám</h3>
+                        <div class="d-flex justify-content-between align-items-center py-2 small"
+                             th:each="vo : ${visitOrders}">
+                            <a class="text-decoration-none text-dark"
+                               th:href="@{/paraclinical/orders/{id}(id=${vo.id})}"
+                               th:text="${vo.serviceItem.name}">Công thức máu</a>
+                            <span class="sg-badge"
+                                  th:classappend="${vo.status.name() == 'COMPLETED'} ? ' sg-badge-completed' :
+                                                  (${vo.status.name() == 'IN_PROGRESS'} ? ' sg-badge-progress' : ' sg-badge-pending')"
+                                  th:text="#{${'cls.status.' + vo.status.name()}}">Đã có kết quả</span>
+                        </div>
+
+                        <div class="mt-3 p-3 rounded small" style="background:#ECFEFF;color:#0F766E;"
+                             th:text="#{cls.progress.hint}">
+                            Sau khi đủ kết quả, chuyển lượt khám sang Chờ kết luận.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>
